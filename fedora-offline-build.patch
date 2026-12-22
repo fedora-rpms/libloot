@@ -1,0 +1,72 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -29,9 +29,6 @@
+ saphyr = ">= 0.0.5, < 0.3"
+ unicase = "2.6.0"
+ 
+-[target.'cfg(windows)'.dependencies]
+-windows-sys = { version = ">= 0.60.0, < 0.62", features = ["Win32_Storage_FileSystem"] }
+-
+ [dev-dependencies]
+ array-parameterized-test = { path = "./array-parameterized-test", version = "1.1" }
+ tempfile = "3"
+@@ -44,7 +41,8 @@
+ lto = "thin"
+ 
+ [workspace]
+-members = ["cpp", "ffi-errors", "nodejs", "array-parameterized-test", "python"]
++members = ["cpp", "ffi-errors", "array-parameterized-test"]
++exclude = ["vendor/*", "keyvalues-parser"]
+ 
+ [workspace.package]
+ version = "0.29.8"
+--- a/cpp/CMakeLists.txt
++++ b/cpp/CMakeLists.txt
+@@ -46,8 +46,8 @@
+     set(TARGET_PATH "${PROJECT_SOURCE_DIR}/../target")
+ endif()
+ 
+-set(CARGO_COMMAND cargo build
+-    $<$<NOT:$<CONFIG:Debug>>:--release>
++set(CARGO_COMMAND cargo build --locked --offline
++    $<$<NOT:$<CONFIG:Debug>>:--profile=rpm>
+     $<$<AND:$<CONFIG:Debug>,$<PLATFORM_ID:Windows>>:--config>
+     $<$<AND:$<CONFIG:Debug>,$<PLATFORM_ID:Windows>>:${PROJECT_SOURCE_DIR}/.cargo/msvc-debug-config.toml>
+     $<$<BOOL:${RUST_TARGET}>:--target>
+--- a/cpp/cmake/tests.cmake
++++ b/cpp/cmake/tests.cmake
+@@ -2,32 +2,9 @@
+ # Dependencies
+ ##############################
+ 
+-include(FetchContent)
+ include(GoogleTest)
+-
+-set(BUILD_GMOCK OFF)
+-set(gtest_force_shared_crt ON)
+-set(INSTALL_GTEST OFF)
+-# Google Test doesn't have a scoped equivalent to BUILD_SHARED_LIBS, so set the
+-# global value and then set it back to the original value once Google Test has
+-# been configured.
+-set(BUILD_SHARED_LIBS_INITIAL ${BUILD_SHARED_LIBS})
+-set(BUILD_SHARED_LIBS OFF)
+-FetchContent_Declare(
+-    GTest
+-    URL "https://github.com/google/googletest/archive/refs/tags/v1.16.0.tar.gz"
+-    URL_HASH "SHA256=78c676fc63881529bf97bf9d45948d905a66833fbfa5318ea2cd7478cb98f399"
+-    FIND_PACKAGE_ARGS)
+-
+-FetchContent_Declare(
+-    testing-plugins
+-    URL "https://github.com/Ortham/testing-plugins/archive/1.6.2.tar.gz"
+-    URL_HASH "SHA256=f6e5b55e2669993ab650ba470424b725d1fab71ace979134a77de3373bd55620")
+-
+-FetchContent_MakeAvailable(GTest testing-plugins)
+-
+-set(BUILD_SHARED_LIBS ${BUILD_SHARED_LIBS_INITIAL})
+-
++find_package(GTest CONFIG REQUIRED)
++set(testing-plugins_SOURCE_DIR "${PROJECT_SOURCE_DIR}/../testing-plugins")
+ 
+ ##############################
+ # General Settings
